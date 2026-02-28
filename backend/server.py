@@ -281,7 +281,8 @@ async def get_links(
     if category:
         query["category"] = category
     
-    links = await db.links.find(query).sort("created_at", -1).to_list(1000)
+    # Exclude large content field from list view for better performance
+    links = await db.links.find(query, {"content": 0}).sort("created_at", -1).to_list(1000)
     
     return [
         Link(
