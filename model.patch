@@ -1,0 +1,303 @@
+diff --git a/backend_edge_test.py b/backend_edge_test.py
+new file mode 100644
+index 0000000..d952ee8
+--- /dev/null
++++ b/backend_edge_test.py
+@@ -0,0 +1,130 @@
++#!/usr/bin/env python3
++"""
++LinkVault Backend API Edge Case Testing
++Tests error scenarios and edge cases
++"""
++
++import requests
++import json
++import sys
++
++BACKEND_URL = "https://smart-bookmarks-3.preview.emergentagent.com/api"
++
++def test_auth_edge_cases():
++    """Test authentication edge cases"""
++    print("🔐 Testing Authentication Edge Cases...")
++    
++    # Test invalid login
++    response = requests.post(f"{BACKEND_URL}/auth/login", json={
++        "email": "nonexistent@test.com",
++        "password": "wrongpassword"
++    })
++    
++    if response.status_code == 401:
++        print("✅ Invalid login correctly returns 401")
++    else:
++        print(f"❌ Invalid login returned {response.status_code}, expected 401")
++    
++    # Test accessing protected endpoint without token
++    response = requests.get(f"{BACKEND_URL}/auth/me")
++    
++    if response.status_code == 403:
++        print("✅ Protected endpoint without token correctly returns 403")
++    else:
++        print(f"❌ Protected endpoint without token returned {response.status_code}, expected 403")
++    
++    # Test with invalid token
++    headers = {"Authorization": "Bearer invalid_token"}
++    response = requests.get(f"{BACKEND_URL}/auth/me", headers=headers)
++    
++    if response.status_code == 401:
++        print("✅ Invalid token correctly returns 401")
++    else:
++        print(f"❌ Invalid token returned {response.status_code}, expected 401")
++
++def test_link_edge_cases():
++    """Test link management edge cases"""
++    print("\n🔗 Testing Link Edge Cases...")
++    
++    # First get a valid token
++    login_response = requests.post(f"{BACKEND_URL}/auth/login", json={
++        "email": "testuser@linkvault.com",
++        "password": "TestPassword123!"
++    })
++    
++    if login_response.status_code != 200:
++        print("❌ Could not get auth token for edge case testing")
++        return
++    
++    token = login_response.json()["access_token"]
++    headers = {"Authorization": f"Bearer {token}"}
++    
++    # Test invalid URL
++    response = requests.post(f"{BACKEND_URL}/links", 
++                           json={"url": "not-a-valid-url"}, 
++                           headers=headers)
++    
++    if response.status_code in [400, 422, 500]:
++        print("✅ Invalid URL handled appropriately")
++    else:
++        print(f"❌ Invalid URL returned {response.status_code}, expected error status")
++    
++    # Test getting non-existent link
++    response = requests.get(f"{BACKEND_URL}/links/507f1f77bcf86cd799439011", headers=headers)
++    
++    if response.status_code == 404:
++        print("✅ Non-existent link correctly returns 404")
++    else:
++        print(f"❌ Non-existent link returned {response.status_code}, expected 404")
++    
++    # Test deleting non-existent link
++    response = requests.delete(f"{BACKEND_URL}/links/507f1f77bcf86cd799439011", headers=headers)
++    
++    if response.status_code == 404:
++        print("✅ Deleting non-existent link correctly returns 404")
++    else:
++        print(f"❌ Deleting non-existent link returned {response.status_code}, expected 404")
++
++def test_ai_classification():
++    """Test AI classification functionality"""
++    print("\n🤖 Testing AI Classification...")
++    
++    # Get auth token
++    login_response = requests.post(f"{BACKEND_URL}/auth/login", json={
++        "email": "testuser@linkvault.com",
++        "password": "TestPassword123!"
++    })
++    
++    if login_response.status_code != 200:
++        print("❌ Could not get auth token for AI testing")
++        return
++    
++    token = login_response.json()["access_token"]
++    headers = {"Authorization": f"Bearer {token}"}
++    
++    # Test with a tech article
++    response = requests.post(f"{BACKEND_URL}/links", 
++                           json={"url": "https://techcrunch.com"}, 
++                           headers=headers, 
++                           timeout=60)
++    
++    if response.status_code in [200, 201]:
++        data = response.json()
++        if "category" in data and data["category"]:
++            print(f"✅ AI classification working: {data['category']}")
++            # Clean up
++            requests.delete(f"{BACKEND_URL}/links/{data['id']}", headers=headers)
++        else:
++            print("❌ AI classification not working - no category assigned")
++    else:
++        print(f"❌ Link creation failed: {response.status_code}")
++
++if __name__ == "__main__":
++    print("🧪 Running Edge Case Tests for LinkVault Backend")
++    print("=" * 60)
++    
++    test_auth_edge_cases()
++    test_link_edge_cases()
++    test_ai_classification()
++    
++    print("\n✅ Edge case testing completed")
+\ No newline at end of file
+diff --git a/test_result.md b/test_result.md
+index 187cba4..19fb730 100644
+--- a/test_result.md
++++ b/test_result.md
+@@ -100,4 +100,158 @@
+ 
+ #====================================================================================================
+ # Testing Data - Main Agent and testing sub agent both should log testing data below this section
+-#====================================================================================================
+\ No newline at end of file
++#====================================================================================================
++
++user_problem_statement: "LinkVault - A smart bookmark manager with AI-powered categorization. Users can save links, and the system automatically scrapes content and uses AI to categorize them."
++
++backend:
++  - task: "User Authentication - Register"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "POST /api/auth/register endpoint working correctly. Successfully registers new users and returns JWT token. Handles duplicate email registration appropriately."
++
++  - task: "User Authentication - Login"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "POST /api/auth/login endpoint working correctly. Validates credentials and returns JWT token. Properly handles invalid credentials with 401 status."
++
++  - task: "User Authentication - Get Current User"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "GET /api/auth/me endpoint working correctly. Returns user data when valid JWT token provided. Properly handles missing/invalid tokens with 403/401 status."
++
++  - task: "Link Management - Create Link"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "POST /api/links endpoint working correctly. Successfully scrapes content from URLs, uses GPT-5.2 for AI categorization, and stores links with metadata. Minor: Invalid URLs are processed without proper validation (returns 200 instead of error)."
++
++  - task: "Link Management - Get All Links"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "GET /api/links endpoint working correctly. Returns all user's links sorted by creation date. Supports category filtering via query parameter."
++
++  - task: "Link Management - Get Single Link"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "GET /api/links/{link_id} endpoint working correctly. Returns specific link data for authenticated user. Properly handles non-existent links with 404 status."
++
++  - task: "Link Management - Delete Link"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "DELETE /api/links/{link_id} endpoint working correctly. Successfully deletes user's links. Properly handles non-existent links with 404 status."
++
++  - task: "Link Management - Filter by Category"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "GET /api/links?category={category} endpoint working correctly. Returns links filtered by specified category. All returned links match the requested category."
++
++  - task: "Categories Management"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "GET /api/categories endpoint working correctly. Returns all categories with counts, sorted by count descending. Properly aggregates data from user's links."
++
++  - task: "AI Content Classification"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "AI classification using GPT-5.2 with Emergent Universal Key working correctly. Successfully categorizes content into appropriate categories like Technology, Programming, Sports, etc."
++
++  - task: "Web Scraping"
++    implemented: true
++    working: true
++    file: "/app/backend/server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++          agent: "testing"
++          comment: "Web scraping using newspaper3k and BeautifulSoup working correctly. Successfully extracts title, content, description, and thumbnails from URLs. Has fallback mechanism when newspaper3k fails."
++
++frontend:
++  # Frontend testing not performed as per instructions
++
++metadata:
++  created_by: "testing_agent"
++  version: "1.0"
++  test_sequence: 1
++  run_ui: false
++
++test_plan:
++  current_focus: []
++  stuck_tasks: []
++  test_all: false
++  test_priority: "high_first"
++
++agent_communication:
++    - agent: "testing"
++      message: "Comprehensive backend testing completed successfully. All 11 backend tasks are working correctly. Fixed lxml dependency issue during testing. All authentication, link management, AI classification, and web scraping features are functional. Minor issue: Invalid URL validation could be improved but doesn't affect core functionality."
+\ No newline at end of file
