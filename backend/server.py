@@ -290,7 +290,7 @@ async def get_links(
             user_id=link["user_id"],
             url=link["url"],
             title=link.get("title"),
-            content=link.get("content"),
+            content=link.get("content", ""),  # Default empty string since content excluded from query
             description=link.get("description"),
             category=link.get("category"),
             thumbnail=link.get("thumbnail"),
